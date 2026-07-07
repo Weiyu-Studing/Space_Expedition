@@ -30,7 +30,7 @@
         {
             int totalRelicCount;
             Relic[] archiveStorage = LoadArchiveData("galactic_vault.txt", out totalRelicCount);
-
+            SortRelicCollection(archiveStorage, totalRelicCount);
 
             bool systemLoopActive = true;
             while (systemLoopActive)
@@ -140,7 +140,7 @@
             return finalText;
         }
 
-        // Recursivede coding main logic
+        // Recursivedecoding main logic
         private static char DecodeSingleLayerChar(char inputChar, int currentDepth)
         {
             // Mirroring the letters: A<->Z
@@ -150,12 +150,27 @@
                 return BaseLetters[25 - charPos];
             }
 
-            // 多层映射转换
             int basePosition = Array.IndexOf(BaseLetters, inputChar);
             char shiftedChar = ShiftLetters[basePosition];
             return DecodeSingleLayerChar(shiftedChar, currentDepth - 1);
         }
 
-        
+        // Insertion sort: Sort the artifact array in ascending order according to the decoded names.
+        private static void SortRelicCollection(Relic[] relicList, int totalAmount)
+        {
+            for (int i = 1; i < totalAmount; i++)
+            {
+                Relic tempItem = relicList[i];
+                int compareIndex = i - 1;
+
+                while (compareIndex >= 0 && string.Compare(relicList[compareIndex].ClearName, tempItem.ClearName) > 0)
+                {
+                    relicList[compareIndex + 1] = relicList[compareIndex];
+                    compareIndex--;
+                }
+                relicList[compareIndex + 1] = tempItem;
+            }
+        }
+       
     }
 }
