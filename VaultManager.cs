@@ -41,16 +41,16 @@
                 switch (userSelect)
                 {
                     case "1":
-
+                        ImportSingleRelic(ref archiveStorage, ref totalRelicCount);
                         break;
                     case "2":
-
+                        ShowAllStoredRelics(archiveStorage, totalRelicCount);
                         break;
                     case "3":
-
+                        SearchRelicByClearName(archiveStorage, totalRelicCount);
                         break;
                     case "4":
-
+                        ExportArchiveData("expedition_summary.txt", archiveStorage, totalRelicCount);
                         Console.WriteLine("All relic records saved successfully.");
                         systemLoopActive = false;
                         break;
@@ -171,6 +171,155 @@
                 relicList[compareIndex + 1] = tempItem;
             }
         }
-       
+
+        // Binary search: if a match is found in the decoded name, return the index; otherwise, return -1.
+        private static int BinaryLocateRelic(Relic[] relicList, int totalAmount, string targetName)
+        {
+            int leftBound = 0;
+            int rightBound = totalAmount - 1;
+
+            while (leftBound <= rightBound)
+            {
+                int midPoint = (leftBound + rightBound) / 2;
+                int compareResult = string.Compare(relicList[midPoint].ClearName, targetName);
+
+                if (compareResult == 0)
+                    return midPoint;
+                else if (compareResult < 0)
+                    leftBound = midPoint + 1;
+                else
+                    rightBound = midPoint - 1;
+            }
+            return -1;
+        }
+
+        // Insert new artifacts in an orderly manner and manually expand the array.
+        private static void InsertRelicInOrder(ref Relic[] relicList, ref int totalAmount, Relic newFoundRelic)
+        {
+            Relic[] expandedStorage = new Relic[relicList.Length + 1];
+            int insertIndex = 0;
+
+            while (insertIndex < totalAmount && string.Compare(relicList[insertIndex].ClearName, newFoundRelic.ClearName) < 0)
+            {
+                expandedStorage[insertIndex] = relicList[insertIndex];
+                insertIndex++;
+            }
+
+            expandedStorage[insertIndex] = newFoundRelic;
+            for (int j = insertIndex; j < totalAmount; j++)
+            {
+                expandedStorage[j + 1] = relicList[j];
+            }
+
+            relicList = expandedStorage;
+            totalAmount++;
+        }
+
+        // Function 1: Read external cultural relic files and import them into the treasure vault.
+        // All testing files in path: Space_Expedition\bin\Debug\net8.0
+        private static void ImportSingleRelic(ref Relic[] archive, ref int count)
+        {
+            Console.Write("Enter the full relic file name (example: New_Goods.txt): ");
+            string fileInput = Console.ReadLine()?.Trim() ?? "";
+
+            if (!File.Exists(fileInput))
+            {
+                Console.WriteLine("Error: Target relic file does not exist in folder.");
+                return;
+            }
+
+            try
+            {
+                int tempRecordCount;
+                Relic[] singleFileData = LoadArchiveData(fileInput, out tempRecordCount);
+                Relic targetNewRelic = singleFileData[0];
+
+                if (BinaryLocateRelic(archive, count, targetNewRelic.ClearName) == -1)
+                {
+                    InsertRelicInOrder(ref archive, ref count, targetNewRelic);
+                    Console.WriteLine("New relic successfully imported into archive!\n");
+                    ShowAllStoredRelics(archive, count);
+                }
+                else
+                {
+                    Console.WriteLine("This relic already exists in archive, skip import.\n");
+                }
+            }
+            catch (Exception err)
+            {
+                Console.WriteLine($"Failed to load relic file data: {err.Message}");
+            }
+        }
+
+        // Function 2: Print the complete inventory list
+        private static void ShowAllStoredRelics(Relic[] archive, int count)
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("No relic data stored in the galactic archive.");
+                return;
+            }
+
+            Console.WriteLine("\n======== FULL GALACTIC RELIC LIST ========");
+            for (int i = 0; i < count; i++)
+            {
+                Relic item = archive[i];
+                Console.WriteLine($"Index {i + 1}");
+                Console.WriteLine($"Decoded Name: {item.ClearName}");
+                Console.WriteLine($"Home Planet: {item.OriginWorld}");
+                Console.WriteLine($"Discovery Cycle: {item.FoundCycle}");
+                Console.WriteLine($"Storage Sector: {item.StorageZone}");
+                Console.WriteLine($"Description: {item.FeatureInfo}\n");
+            }
+            Console.WriteLine($"Total Relics Stored: {count}\n");
+        }
+
+        // Function 3: Binary Search for Antiques
+        private static void SearchRelicByClearName(Relic[] archive, int count)
+        {
+            Console.Write("Input decoded relic name you want to find: ");
+            string searchKeyword = Console.ReadLine()?.Trim() ?? "";
+            int matchedIndex = BinaryLocateRelic(archive, count, searchKeyword);
+
+            if (matchedIndex != -1)
+            {
+                Relic matchedRelic = archive[matchedIndex];
+                Console.WriteLine("\n==== MATCHED RELIC DETAILS ====");
+                Console.WriteLine($"Decoded Name: {matchedRelic.ClearName}");
+                Console.WriteLine($"Original Encoded String: {matchedRelic.RawEncode}");
+                Console.WriteLine($"Origin Planet: {matchedRelic.OriginWorld}");
+                Console.WriteLine($"Discovery Cycle: {matchedRelic.FoundCycle}");
+                Console.WriteLine($"Storage Location: {matchedRelic.StorageZone}");
+                Console.WriteLine($"Relic Feature: {matchedRelic.FeatureInfo}\n");
+            }
+            else
+            {
+                Console.WriteLine("No matching relic found in archive.\n");
+            }
+        }
+
+        // Function 4: Save all data to a summary file
+        private static void ExportArchiveData(string savePath, Relic[] archive, int count)
+        {
+            try
+            {
+                string[] exportTextRows = new string[count];
+                for (int i = 0; i < count; i++)
+                {
+                    Relic item = archive[i];
+                    exportTextRows[i] = $"{item.RawEncode}, {item.OriginWorld}, {item.FoundCycle}, {item.StorageZone}, {item.FeatureInfo}";
+                }
+                File.WriteAllLines(savePath, exportTextRows);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Console.WriteLine("Save failed: no write permission for target file.");
+            }
+            catch (IOException saveErr)
+            {
+                Console.WriteLine($"File save error: {saveErr.Message}");
+            }
+
+        }
     }
 }
