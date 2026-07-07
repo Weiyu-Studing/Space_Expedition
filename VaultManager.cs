@@ -26,5 +26,96 @@
             Console.Write("Enter the Number of Your Choise : ");
         }
 
+        public static void StartArchiveSystem()
+        {
+            int totalRelicCount;
+            Relic[] archiveStorage = LoadArchiveData("galactic_vault.txt", out totalRelicCount);
+            
+
+            bool systemLoopActive = true;
+            while (systemLoopActive)
+            {
+                PrintOperationMenu();
+                string userSelect = Console.ReadLine()?.Trim() ?? "";
+
+                switch (userSelect)
+                {
+                    case "1":
+                        
+                        break;
+                    case "2":
+                        
+                        break;
+                    case "3":
+                        
+                        break;
+                    case "4":
+                        
+                        Console.WriteLine("All relic records saved successfully.");
+                        systemLoopActive = false;
+                        break;
+                    default:
+                        Console.WriteLine("Wrong input, only numbers 1 to 4 are acceptable.");
+                        break;
+                }
+            }
+        }
+
+        // Read the archive file and return the stored array and the number of valid items.
+        // galactic_vault.txt path is: Space_Expedition\bin\Debug\net8.0\galactic_vault.txt
+        private static Relic[] LoadArchiveData(string targetPath, out int recordCount)
+        {
+            recordCount = 0;
+            try
+            {
+                if (!File.Exists(targetPath))
+                {
+                    Console.WriteLine($"Warning: File {targetPath} cannot be found in directory.");
+                    return new Relic[0];
+                }
+
+                string[] allTextRows = File.ReadAllLines(targetPath);
+                Relic[] tempDataPool = new Relic[allTextRows.Length];
+
+                for (int lineIdx = 0; lineIdx < allTextRows.Length; lineIdx++)
+                {
+                    string singleRow = allTextRows[lineIdx].Trim();
+                    if (string.IsNullOrWhiteSpace(singleRow))
+                        continue;
+
+                    string[] splitFields = singleRow.Split(new char[] { ',' }, 5, StringSplitOptions.None);
+                    if (splitFields.Length < 5)
+                    {
+                        Console.WriteLine($"Skip line {lineIdx + 1}: insufficient data columns");
+                        continue;
+                    }
+
+                    Relic newRelic = new Relic();
+                    newRelic.RawEncode = splitFields[0].Trim();
+                    newRelic.OriginWorld = splitFields[1].Trim();
+                    newRelic.FoundCycle = splitFields[2].Trim();
+                    newRelic.StorageZone = splitFields[3].Trim();
+                    newRelic.FeatureInfo = splitFields[4].Trim();
+
+                    tempDataPool[recordCount] = newRelic;
+                    recordCount++;
+                }
+                return tempDataPool;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Console.WriteLine("File read failed: permission denied");
+            }
+            catch (IOException ioErr)
+            {
+                Console.WriteLine($"File IO error: {ioErr.Message}");
+            }
+            catch (Exception err)
+            {
+                Console.WriteLine($"Data parse error: {err.Message}");
+            }
+            return new Relic[0];
+        }
+
     }
 }
