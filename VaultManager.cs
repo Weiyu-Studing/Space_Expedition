@@ -219,7 +219,7 @@
         // All testing files in path: Space_Expedition\bin\Debug\net8.0
         private static void ImportSingleRelic(ref Relic[] archive, ref int count)
         {
-            Console.Write("Enter the full relic file name (example: New_Goods.txt): ");
+            Console.Write("Enter the full relic file name (example: New_Place.txt): ");
             string fileInput = Console.ReadLine()?.Trim() ?? "";
 
             if (!File.Exists(fileInput))
