@@ -30,7 +30,7 @@
         {
             int totalRelicCount;
             Relic[] archiveStorage = LoadArchiveData("galactic_vault.txt", out totalRelicCount);
-            
+
 
             bool systemLoopActive = true;
             while (systemLoopActive)
@@ -41,16 +41,16 @@
                 switch (userSelect)
                 {
                     case "1":
-                        
+
                         break;
                     case "2":
-                        
+
                         break;
                     case "3":
-                        
+
                         break;
                     case "4":
-                        
+
                         Console.WriteLine("All relic records saved successfully.");
                         systemLoopActive = false;
                         break;
@@ -92,6 +92,7 @@
 
                     Relic newRelic = new Relic();
                     newRelic.RawEncode = splitFields[0].Trim();
+                    newRelic.ClearName = ResolveFullEncodedString(newRelic.RawEncode);
                     newRelic.OriginWorld = splitFields[1].Trim();
                     newRelic.FoundCycle = splitFields[2].Trim();
                     newRelic.StorageZone = splitFields[3].Trim();
@@ -117,5 +118,44 @@
             return new Relic[0];
         }
 
+        // Recursively parse the complete encoded string
+        private static string ResolveFullEncodedString(string encodedText)
+        {
+            string finalText = "";
+            string[] charBlocks = encodedText.Split('|');
+
+            foreach (string block in charBlocks)
+            {
+                string cleanBlock = block.Trim();
+                if (cleanBlock.Length < 2)
+                    continue;
+
+                char baseChar = cleanBlock[0];
+                bool parseSuccess = int.TryParse(cleanBlock.Substring(1), out int depth);
+                if (!parseSuccess)
+                    continue;
+
+                finalText += DecodeSingleLayerChar(baseChar, depth);
+            }
+            return finalText;
+        }
+
+        // Recursivede coding main logic
+        private static char DecodeSingleLayerChar(char inputChar, int currentDepth)
+        {
+            // Mirroring the letters: A<->Z
+            if (currentDepth == 1)
+            {
+                int charPos = Array.IndexOf(BaseLetters, inputChar);
+                return BaseLetters[25 - charPos];
+            }
+
+            // 多层映射转换
+            int basePosition = Array.IndexOf(BaseLetters, inputChar);
+            char shiftedChar = ShiftLetters[basePosition];
+            return DecodeSingleLayerChar(shiftedChar, currentDepth - 1);
+        }
+
+        
     }
 }
